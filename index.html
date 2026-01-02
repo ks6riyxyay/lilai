@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Puter AI</title>
+<script src="https://js.puter.com/v2/"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont;
+}
+
+body {
+    margin: 0;
+    background: #0f172a;
+    color: #e5e7eb;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+}
+
+.app {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+header {
+    padding: 16px;
+    font-size: 20px;
+    font-weight: bold;
+    background: #020617;
+    border-bottom: 1px solid #1e293b;
+}
+
+#chat {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.msg {
+    max-width: 80%;
+    padding: 14px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    line-height: 1.5;
+}
+
+.user {
+    background: #2563eb;
+    align-self: flex-end;
+}
+
+.ai {
+    background: #1e293b;
+    align-self: flex-start;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    padding: 14px;
+    border-top: 1px solid #1e293b;
+    background: #020617;
+}
+
+select, input, button {
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+}
+
+select, input {
+    flex: 1;
+    background: #020617;
+    color: white;
+    border: 1px solid #1e293b;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+video, img {
+    max-width: 100%;
+    border-radius: 12px;
+    margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+    <header>Puter AI</header>
+
+    <div id="chat"></div>
+
+    <div class="controls">
+        <select id="mode">
+            <option value="chat">Texto</option>
+            <option value="image">Imagem</option>
+            <option value="video">Vídeo</option>
+        </select>
+
+        <input id="prompt" placeholder="Digite seu prompt..." />
+        <button onclick="run()">Enviar</button>
+    </div>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+
+function addMessage(content, cls) {
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+
+    if (typeof content === "string") {
+        div.textContent = content;
+    } else {
+        div.appendChild(content);
+    }
+
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+// ===== IA FUNCTIONS =====
+
+async function generateText(prompt) {
+    const response = await puter.ai.chat(prompt, {
+        model: "gpt-5-nano"
+    });
+    addMessage(response, "ai");
+}
+
+async function generateImage(prompt) {
+    const img = await puter.ai.txt2img(prompt, {
+        model: "gpt-image-1.5",
+        quality: "low"
+    });
+    addMessage(img, "ai");
+}
+
+async function generateVideo(prompt) {
+    const video = await puter.ai.txt2vid(prompt, {
+        model: "sora-2-pro",
+        seconds: 8,
+        size: "1280x720"
+    });
+
+    video.controls = true;
+    video.muted = true;
+    video.loop = true;
+
+    video.addEventListener("loadeddata", () => {
+        video.play().catch(()=>{});
+    });
+
+    addMessage(video, "ai");
+}
+
+// ===== MAIN =====
+
+async function run() {
+    const prompt = document.getElementById("prompt").value.trim();
+    const mode = document.getElementById("mode").value;
+
+    if (!prompt) return;
+
+    addMessage(prompt, "user");
+    document.getElementById("prompt").value = "";
+
+    try {
+        if (mode === "chat") await generateText(prompt);
+        if (mode === "image") await generateImage(prompt);
+        if (mode === "video") await generateVideo(prompt);
+    } catch (e) {
+        addMessage("Erro: " + e.message, "ai");
+    }
+}
+</script>
+</body>
+</html>
